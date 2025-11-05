@@ -18,7 +18,7 @@
         <input @bind="UserEmail" type="email" />
         <br />
         <button class="btn btn-success" @onclick="Register">Register</button>
-        <NavLink class="btn btn-info ms-2" href="/eventdetails/@EventId">View Details</NavLink>
+        <NavLink class="btn btn-info ms-2" href="@DetailsUrl">View Details</NavLink>
         <NavLink class="btn btn-secondary ms-2" href="/events">Back to Events</NavLink>
         @if (IsRegistered)
         {
@@ -35,10 +35,12 @@ else
     [Parameter]
     public int EventId { get; set; }
 
-    public EventModel Event { get; set; }
-    public string UserName { get; set; }
-    public string UserEmail { get; set; }
+    public EventModel? Event { get; set; }
+    public string? UserName { get; set; }
+    public string? UserEmail { get; set; }
     public bool IsRegistered { get; set; }
+
+    private string DetailsUrl => $"/eventdetails/{EventId}";
 
     protected override void OnInitialized()
     {
@@ -61,8 +63,8 @@ else
     public class EventModel
     {
         public int EventId { get; set; }
-        public string Name { get; set; }
+        public string? Name { get; set; }
         public DateTime Date { get; set; }
-        public string Location { get; set; }
+        public string? Location { get; set; }
     }
 }

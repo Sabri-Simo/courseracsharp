@@ -4,8 +4,8 @@
     <p><strong>Date:</strong> @Date.ToShortDateString()</p>
     <p><strong>Location:</strong> @Location</p>
     <div class="event-card-actions">
-        <NavLink class="btn btn-info me-2" href="/eventdetails/@EventId">More Details</NavLink>
-        <NavLink class="btn btn-primary" href="/eventregister/@EventId">Register</NavLink>
+        <NavLink class="btn btn-info me-2" href="@DetailsUrl">More Details</NavLink>
+        <NavLink class="btn btn-primary" href="@RegisterUrl">Register</NavLink>
     </div>
 </div>
 
@@ -13,11 +13,14 @@
     [Parameter]
     public int EventId { get; set; }
     [Parameter]
-    public string Name { get; set; }
+    public required string Name { get; set; }
 
     [Parameter]
     public DateTime Date { get; set; }
 
     [Parameter]
-    public string Location { get; set; }
+    public required string Location { get; set; }
+
+    private string DetailsUrl => $"/eventdetails/{EventId}";
+    private string RegisterUrl => $"/eventregister/{EventId}";
 }

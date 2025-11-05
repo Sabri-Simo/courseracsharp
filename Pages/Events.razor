@@ -6,7 +6,7 @@
 <h1>Events</h1>
 
 @code {
-    public List<EventModel> Events = new()
+    public List<EventModel> EventList = new()
     {
         new EventModel { EventId = 1, Name = "Tech Conference", Date = new DateTime(2025, 11, 20), Location = "New York" },
         new EventModel { EventId = 2, Name = "Music Festival", Date = new DateTime(2025, 12, 5), Location = "Los Angeles" },
@@ -16,14 +16,14 @@
     public class EventModel
     {
         public int EventId { get; set; }
-        public string Name { get; set; }
+        public string? Name { get; set; }
         public DateTime Date { get; set; }
-        public string Location { get; set; }
+        public string? Location { get; set; }
     }
 }
 
 <div class="events-list">
-    @foreach (var evt in Events)
+    @foreach (var evt in EventList)
     {
         <EventCard EventId="@evt.EventId" Name="@evt.Name" Date="@evt.Date" Location="@evt.Location" />
     }
