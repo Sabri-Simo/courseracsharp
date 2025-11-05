@@ -1,0 +1,30 @@
+@page "/events"
+@using System
+
+@using EventEaseApp
+
+<h1>Events</h1>
+
+@code {
+    public List<EventModel> Events = new()
+    {
+        new EventModel { EventId = 1, Name = "Tech Conference", Date = new DateTime(2025, 11, 20), Location = "New York" },
+        new EventModel { EventId = 2, Name = "Music Festival", Date = new DateTime(2025, 12, 5), Location = "Los Angeles" },
+        new EventModel { EventId = 3, Name = "Art Expo", Date = new DateTime(2026, 1, 15), Location = "Chicago" }
+    };
+
+    public class EventModel
+    {
+        public int EventId { get; set; }
+        public string Name { get; set; }
+        public DateTime Date { get; set; }
+        public string Location { get; set; }
+    }
+}
+
+<div class="events-list">
+    @foreach (var evt in Events)
+    {
+        <EventCard EventId="@evt.EventId" Name="@evt.Name" Date="@evt.Date" Location="@evt.Location" />
+    }
+</div>

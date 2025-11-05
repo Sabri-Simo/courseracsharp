@@ -1,0 +1,53 @@
+@page "/eventdetails/{EventId:int}"
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+
+<h2>Event Details</h2>
+
+@if (Event != null)
+{
+    <div class="event-details">
+        <label>Name:</label>
+        <input @bind="Event.Name" />
+        <br />
+        <label>Date:</label>
+        <input type="date" @bind-value="Event.Date" />
+        <br />
+        <label>Location:</label>
+        <input @bind="Event.Location" />
+        <br />
+        <NavLink class="btn btn-primary me-2" href="/eventregister/@EventId">Register</NavLink>
+        <NavLink class="btn btn-secondary" href="/events">Back to Events</NavLink>
+    </div>
+}
+else
+{
+    <p>Loading event details...</p>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    public EventModel Event { get; set; }
+
+    protected override void OnInitialized()
+    {
+        // For demo, hardcoded events. Replace with real data source.
+        var events = new List<EventModel>
+        {
+            new EventModel { EventId = 1, Name = "Tech Conference", Date = new DateTime(2025, 11, 20), Location = "New York" },
+            new EventModel { EventId = 2, Name = "Music Festival", Date = new DateTime(2025, 12, 5), Location = "Los Angeles" },
+            new EventModel { EventId = 3, Name = "Art Expo", Date = new DateTime(2026, 1, 15), Location = "Chicago" }
+        };
+        Event = events.FirstOrDefault(e => e.EventId == EventId);
+    }
+
+    public class EventModel
+    {
+        public int EventId { get; set; }
+        public string Name { get; set; }
+        public DateTime Date { get; set; }
+        public string Location { get; set; }
+    }
+}
