@@ -1,0 +1,140 @@
+@page "/createevent"
+@using EventEaseApp.Services
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Forms
+@inject EventService EventService
+@inject NavigationManager Navigation
+
+<h2>Create New Event</h2>
+
+<div class="create-event-form">
+    <EditForm Model="@newEvent" OnValidSubmit="@HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="form-group">
+            <label for="name">Event Name:</label>
+            <InputText id="name" class="form-control" @bind-Value="newEvent.Name" />
+            <ValidationMessage For="@(() => newEvent.Name)" />
+        </div>
+
+        <div class="form-group">
+            <label for="date">Event Date:</label>
+            <InputDate id="date" class="form-control" @bind-Value="newEvent.Date" />
+            <ValidationMessage For="@(() => newEvent.Date)" />
+        </div>
+
+        <div class="form-group">
+            <label for="location">Location:</label>
+            <InputText id="location" class="form-control" @bind-Value="newEvent.Location" />
+            <ValidationMessage For="@(() => newEvent.Location)" />
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description:</label>
+            <InputTextArea id="description" class="form-control" @bind-Value="newEvent.Description" rows="4" />
+            <ValidationMessage For="@(() => newEvent.Description)" />
+        </div>
+
+        <div class="form-group">
+            <label for="capacity">Capacity:</label>
+            <InputNumber id="capacity" class="form-control" @bind-Value="newEvent.Capacity" />
+            <ValidationMessage For="@(() => newEvent.Capacity)" />
+        </div>
+
+        <div class="form-group">
+            <label for="organizerName">Organizer Name:</label>
+            <InputText id="organizerName" class="form-control" @bind-Value="newEvent.OrganizerName" />
+            <ValidationMessage For="@(() => newEvent.OrganizerName)" />
+        </div>
+
+        <div class="form-group">
+            <label for="organizerEmail">Organizer Email:</label>
+            <InputText id="organizerEmail" class="form-control" type="email" @bind-Value="newEvent.OrganizerEmail" />
+            <ValidationMessage For="@(() => newEvent.OrganizerEmail)" />
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create Event</button>
+            <NavLink class="btn btn-secondary ms-2" href="/events">Cancel</NavLink>
+        </div>
+    </EditForm>
+
+    @if (showSuccess)
+    {
+        <div class="alert alert-success mt-3">Event created successfully!</div>
+    }
+</div>
+
+@code {
+    private CreateEventModel newEvent = new();
+    private bool showSuccess = false;
+
+    private void HandleValidSubmit()
+    {
+        var eventModel = new EventModel
+        {
+            Name = newEvent.Name,
+            Date = newEvent.Date,
+            Location = newEvent.Location,
+            Description = newEvent.Description,
+            Capacity = newEvent.Capacity,
+            OrganizerName = newEvent.OrganizerName,
+            OrganizerEmail = newEvent.OrganizerEmail
+        };
+
+        EventService.AddEvent(eventModel);
+        showSuccess = true;
+
+        // Redirect to events page after a short delay
+        Task.Delay(1500).ContinueWith(_ => Navigation.NavigateTo("/events"));
+    }
+
+    public class CreateEventModel
+    {
+        [Required(ErrorMessage = "Event name is required")]
+        [StringLength(100, MinimumLength = 3, ErrorMessage = "Event name must be between 3 and 100 characters")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Event date is required")]
+        [FutureDate(ErrorMessage = "Event date must be in the future")]
+        public DateTime Date { get; set; } = DateTime.Now.AddDays(7);
+
+        [Required(ErrorMessage = "Location is required")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Location must be between 2 and 100 characters")]
+        public string? Location { get; set; }
+
+        [Required(ErrorMessage = "Description is required")]
+        [StringLength(500, MinimumLength = 10, ErrorMessage = "Description must be between 10 and 500 characters")]
+        public string? Description { get; set; }
+
+        [Required(ErrorMessage = "Capacity is required")]
+        [Range(1, 10000, ErrorMessage = "Capacity must be between 1 and 10000")]
+        public int Capacity { get; set; } = 100;
+
+        [Required(ErrorMessage = "Organizer name is required")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Organizer name must be between 2 and 100 characters")]
+        [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Organizer name can only contain letters and spaces")]
+        public string? OrganizerName { get; set; }
+
+        [Required(ErrorMessage = "Organizer email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email address")]
+        public string? OrganizerEmail { get; set; }
+    }
+
+    public class FutureDateAttribute : ValidationAttribute
+    {
+        protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+        {
+            if (value is DateTime dateTime)
+            {
+                if (dateTime.Date < DateTime.Now.Date)
+                {
+                    return new ValidationResult(ErrorMessage ?? "Date must be in the future");
+                }
+            }
+            return ValidationResult.Success;
+        }
+    }
+}

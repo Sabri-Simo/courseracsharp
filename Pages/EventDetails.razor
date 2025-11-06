@@ -1,55 +1,75 @@
 @page "/eventdetails/{EventId:int}"
-@using Microsoft.AspNetCore.Components
+@using EventEaseApp.Services
 @using Microsoft.AspNetCore.Components.Routing
+@inject EventService EventService
 
 <h2>Event Details</h2>
 
 @if (Event != null)
 {
     <div class="event-details">
-        <label>Name:</label>
-        <input @bind="Event.Name" />
-        <br />
-        <label>Date:</label>
-        <input type="date" @bind-value="Event.Date" />
-        <br />
-        <label>Location:</label>
-        <input @bind="Event.Location" />
-        <br />
-        <NavLink class="btn btn-primary me-2" href="@RegisterUrl">Register</NavLink>
-        <NavLink class="btn btn-secondary" href="/events">Back to Events</NavLink>
+        <div class="detail-section">
+            <label><strong>Event Name:</strong></label>
+            <p class="detail-value">@Event.Name</p>
+        </div>
+
+        <div class="detail-section">
+            <label><strong>Date:</strong></label>
+            <p class="detail-value">@Event.Date.ToLongDateString()</p>
+        </div>
+
+        <div class="detail-section">
+            <label><strong>Location:</strong></label>
+            <p class="detail-value">@Event.Location</p>
+        </div>
+
+        <div class="detail-section">
+            <label><strong>Description:</strong></label>
+            <p class="detail-value">@Event.Description</p>
+        </div>
+
+        <div class="detail-section">
+            <label><strong>Capacity:</strong></label>
+            <p class="detail-value">@Event.Capacity participants</p>
+        </div>
+
+        <div class="detail-section">
+            <label><strong>Currently Registered:</strong></label>
+            <p class="detail-value">@EventService.GetRegistrationCount(Event.EventId) participants</p>
+        </div>
+
+        <div class="detail-section">
+            <label><strong>Organizer:</strong></label>
+            <p class="detail-value">@Event.OrganizerName (@Event.OrganizerEmail)</p>
+        </div>
+
+        <hr />
+
+        <div class="action-buttons">
+            <NavLink class="btn btn-primary me-2" href="@RegisterUrl">Register for Event</NavLink>
+            <NavLink class="btn btn-secondary" href="/events">Back to Events</NavLink>
+        </div>
     </div>
 }
 else
 {
-    <p>Loading event details...</p>
+    <div class="alert alert-warning">
+        <h4>Event Not Found</h4>
+        <p>Sorry, the event you're looking for doesn't exist or has been removed.</p>
+        <NavLink class="btn btn-primary" href="/events">Back to Events</NavLink>
+    </div>
 }
 
 @code {
     [Parameter]
     public int EventId { get; set; }
 
-    public EventModel? Event { get; set; }
+    private EventModel? Event { get; set; }
 
     private string RegisterUrl => $"/eventregister/{EventId}";
 
     protected override void OnInitialized()
     {
-        // For demo, hardcoded events. Replace with real data source.
-        var events = new List<EventModel>
-        {
-            new EventModel { EventId = 1, Name = "Tech Conference", Date = new DateTime(2025, 11, 20), Location = "New York" },
-            new EventModel { EventId = 2, Name = "Music Festival", Date = new DateTime(2025, 12, 5), Location = "Los Angeles" },
-            new EventModel { EventId = 3, Name = "Art Expo", Date = new DateTime(2026, 1, 15), Location = "Chicago" }
-        };
-        Event = events.FirstOrDefault(e => e.EventId == EventId);
-    }
-
-    public class EventModel
-    {
-        public int EventId { get; set; }
-        public string? Name { get; set; }
-        public DateTime Date { get; set; }
-        public string? Location { get; set; }
+        Event = EventService.GetEventById(EventId);
     }
 }

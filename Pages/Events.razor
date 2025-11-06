@@ -1,30 +1,36 @@
 @page "/events"
-@using System
-
-@using EventEaseApp
+@using EventEaseApp.Services
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@inject EventService EventService
 
 <h1>Events</h1>
 
-@code {
-    public List<EventModel> EventList = new()
-    {
-        new EventModel { EventId = 1, Name = "Tech Conference", Date = new DateTime(2025, 11, 20), Location = "New York" },
-        new EventModel { EventId = 2, Name = "Music Festival", Date = new DateTime(2025, 12, 5), Location = "Los Angeles" },
-        new EventModel { EventId = 3, Name = "Art Expo", Date = new DateTime(2026, 1, 15), Location = "Chicago" }
-    };
-
-    public class EventModel
-    {
-        public int EventId { get; set; }
-        public string? Name { get; set; }
-        public DateTime Date { get; set; }
-        public string? Location { get; set; }
-    }
-}
+<div class="mb-3">
+    <a href="/createevent" class="btn btn-success">
+        <span class="bi bi-plus-circle"></span> Create New Event
+    </a>
+</div>
 
 <div class="events-list">
-    @foreach (var evt in EventList)
-    {
-        <EventCard EventId="@evt.EventId" Name="@evt.Name" Date="@evt.Date" Location="@evt.Location" />
-    }
+    <Virtualize Context="evt" Items="@eventList" ItemSize="250" OverscanCount="3">
+        <ItemContent>
+            <EventCard @key="@evt.EventId"
+                       EventId="@evt.EventId" 
+                       Name="@evt.Name" 
+                       Date="@evt.Date" 
+                       Location="@evt.Location" 
+                       Description="@evt.Description"
+                       Capacity="@evt.Capacity"
+                       RegisteredCount="@EventService.GetRegistrationCount(evt.EventId)" />
+        </ItemContent>
+    </Virtualize>
 </div>
+
+@code {
+    private List<EventModel> eventList = new();
+
+    protected override void OnInitialized()
+    {
+        eventList = EventService.GetAllEvents();
+    }
+}

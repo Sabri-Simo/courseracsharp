@@ -1,70 +1,132 @@
 @page "/eventregister/{EventId:int}"
-@using Microsoft.AspNetCore.Components
+@using EventEaseApp.Services
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Forms
+@inject EventService EventService
 
 <h2>Register for Event</h2>
 
 @if (Event != null)
 {
     <div class="event-register">
-        <p><strong>Event:</strong> @Event.Name</p>
-        <p><strong>Date:</strong> @Event.Date.ToShortDateString()</p>
-        <p><strong>Location:</strong> @Event.Location</p>
+        <div class="event-info-box">
+            <h4>Event Information</h4>
+            <p><strong>Event:</strong> @Event.Name</p>
+            <p><strong>Date:</strong> @Event.Date.ToLongDateString()</p>
+            <p><strong>Location:</strong> @Event.Location</p>
+            <p><strong>Available Spots:</strong> @(Event.Capacity - EventService.GetRegistrationCount(Event.EventId)) / @Event.Capacity</p>
+        </div>
+
         <hr />
-        <label>Name:</label>
-        <input @bind="UserName" />
-        <br />
-        <label>Email:</label>
-        <input @bind="UserEmail" type="email" />
-        <br />
-        <button class="btn btn-success" @onclick="Register">Register</button>
-        <NavLink class="btn btn-info ms-2" href="@DetailsUrl">View Details</NavLink>
-        <NavLink class="btn btn-secondary ms-2" href="/events">Back to Events</NavLink>
-        @if (IsRegistered)
-        {
-            <div class="alert alert-success mt-2">Registration successful!</div>
-        }
+
+        <EditForm Model="@registrationModel" OnValidSubmit="@HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="form-group">
+                <label for="userName">Your Name:</label>
+                <InputText id="userName" class="form-control" @bind-Value="registrationModel.UserName" />
+                <ValidationMessage For="@(() => registrationModel.UserName)" />
+            </div>
+
+            <div class="form-group">
+                <label for="userEmail">Your Email:</label>
+                <InputText id="userEmail" class="form-control" type="email" @bind-Value="registrationModel.UserEmail" />
+                <ValidationMessage For="@(() => registrationModel.UserEmail)" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger mt-2">@errorMessage</div>
+            }
+
+            @if (isRegistered)
+            {
+                <div class="alert alert-success mt-2">Registration successful!</div>
+            }
+
+            <div class="form-actions mt-3">
+                <button type="submit" class="btn btn-success" disabled="@isRegistered">
+                    @(isRegistered ? "Already Registered" : "Register")
+                </button>
+                <NavLink class="btn btn-info ms-2" href="@DetailsUrl">View Details</NavLink>
+                <NavLink class="btn btn-secondary ms-2" href="/events">Back to Events</NavLink>
+            </div>
+        </EditForm>
     </div>
 }
 else
 {
-    <p>Loading event...</p>
+    <div class="alert alert-warning">
+        <h4>Event Not Found</h4>
+        <p>Sorry, the event you're looking for doesn't exist or has been removed.</p>
+        <NavLink class="btn btn-primary" href="/events">Back to Events</NavLink>
+    </div>
 }
 
 @code {
     [Parameter]
     public int EventId { get; set; }
 
-    public EventModel? Event { get; set; }
-    public string? UserName { get; set; }
-    public string? UserEmail { get; set; }
-    public bool IsRegistered { get; set; }
+    private EventModel? Event { get; set; }
+    private RegistrationModel registrationModel = new();
+    private bool isRegistered = false;
+    private string errorMessage = string.Empty;
 
     private string DetailsUrl => $"/eventdetails/{EventId}";
 
     protected override void OnInitialized()
     {
-        // For demo, hardcoded events. Replace with real data source.
-        var events = new List<EventModel>
+        Event = EventService.GetEventById(EventId);
+    }
+
+    private void HandleValidSubmit()
+    {
+        errorMessage = string.Empty;
+
+        if (Event == null)
         {
-            new EventModel { EventId = 1, Name = "Tech Conference", Date = new DateTime(2025, 11, 20), Location = "New York" },
-            new EventModel { EventId = 2, Name = "Music Festival", Date = new DateTime(2025, 12, 5), Location = "Los Angeles" },
-            new EventModel { EventId = 3, Name = "Art Expo", Date = new DateTime(2026, 1, 15), Location = "Chicago" }
-        };
-        Event = events.FirstOrDefault(e => e.EventId == EventId);
+            errorMessage = "Event not found.";
+            return;
+        }
+
+        // Check if user is already registered
+        if (EventService.IsUserRegistered(EventId, registrationModel.UserEmail!))
+        {
+            errorMessage = "You are already registered for this event with this email address.";
+            return;
+        }
+
+        // Check if event is full
+        if (EventService.GetRegistrationCount(EventId) >= Event.Capacity)
+        {
+            errorMessage = "Sorry, this event is already at full capacity.";
+            return;
+        }
+
+        // Register the user
+        bool success = EventService.RegisterForEvent(EventId, registrationModel.UserName!, registrationModel.UserEmail!);
+        
+        if (success)
+        {
+            isRegistered = true;
+        }
+        else
+        {
+            errorMessage = "Registration failed. Please try again.";
+        }
     }
 
-    private void Register()
+    public class RegistrationModel
     {
-        // Simulate registration
-        IsRegistered = true;
-    }
+        [Required(ErrorMessage = "Name is required")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 100 characters")]
+        [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Name can only contain letters and spaces")]
+        public string? UserName { get; set; }
 
-    public class EventModel
-    {
-        public int EventId { get; set; }
-        public string? Name { get; set; }
-        public DateTime Date { get; set; }
-        public string? Location { get; set; }
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email address")]
+        public string? UserEmail { get; set; }
     }
 }
