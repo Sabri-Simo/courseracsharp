@@ -4,10 +4,20 @@
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Forms
 @inject EventService EventService
+@inject UserSessionService SessionService
 @inject NavigationManager Navigation
 
 <h2>Create New Event</h2>
 
+@if (!SessionService.IsLoggedIn)
+{
+    <div class="alert alert-warning">
+        <p>You must be signed in to create an event.</p>
+        <a href="/events" class="btn btn-primary">Back to Events</a>
+    </div>
+}
+else
+{
 <div class="create-event-form">
     <EditForm Model="@newEvent" OnValidSubmit="@HandleValidSubmit">
         <DataAnnotationsValidator />
@@ -27,7 +37,7 @@
 
         <div class="form-group">
             <label for="location">Location:</label>
-            <InputText id="location" class="form-control" @bind-Value="newEvent.Location" />
+            <InputText id="location" class="form-control" @bind-Value="newEvent.Location" placeholder="123 Main St, Springfield, IL 62701 or Springfield, IL" />
             <ValidationMessage For="@(() => newEvent.Location)" />
         </div>
 
@@ -43,20 +53,10 @@
             <ValidationMessage For="@(() => newEvent.Capacity)" />
         </div>
 
-        <div class="form-group">
-            <label for="organizerName">Organizer Name:</label>
-            <InputText id="organizerName" class="form-control" @bind-Value="newEvent.OrganizerName" />
-            <ValidationMessage For="@(() => newEvent.OrganizerName)" />
-        </div>
-
-        <div class="form-group">
-            <label for="organizerEmail">Organizer Email:</label>
-            <InputText id="organizerEmail" class="form-control" type="email" @bind-Value="newEvent.OrganizerEmail" />
-            <ValidationMessage For="@(() => newEvent.OrganizerEmail)" />
-        </div>
-
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Create Event</button>
+            <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                @(isSubmitting ? "Creating..." : "Create Event")
+            </button>
             <NavLink class="btn btn-secondary ms-2" href="/events">Cancel</NavLink>
         </div>
     </EditForm>
@@ -66,13 +66,19 @@
         <div class="alert alert-success mt-3">Event created successfully!</div>
     }
 </div>
+}
 
 @code {
     private CreateEventModel newEvent = new();
     private bool showSuccess = false;
+    private bool isSubmitting = false;
 
-    private void HandleValidSubmit()
+    private async Task HandleValidSubmit()
     {
+        if (isSubmitting) return; // Prevent double submission
+        
+        isSubmitting = true;
+
         var eventModel = new EventModel
         {
             Name = newEvent.Name,
@@ -80,15 +86,16 @@
             Location = newEvent.Location,
             Description = newEvent.Description,
             Capacity = newEvent.Capacity,
-            OrganizerName = newEvent.OrganizerName,
-            OrganizerEmail = newEvent.OrganizerEmail
+            OrganizerName = SessionService.UserName,
+            OrganizerEmail = SessionService.UserEmail
         };
 
         EventService.AddEvent(eventModel);
         showSuccess = true;
 
         // Redirect to events page after a short delay
-        Task.Delay(1500).ContinueWith(_ => Navigation.NavigateTo("/events"));
+        await Task.Delay(1500);
+        Navigation.NavigateTo("/events");
     }
 
     public class CreateEventModel
@@ -102,7 +109,9 @@
         public DateTime Date { get; set; } = DateTime.Now.AddDays(7);
 
         [Required(ErrorMessage = "Location is required")]
-        [StringLength(100, MinimumLength = 2, ErrorMessage = "Location must be between 2 and 100 characters")]
+        [StringLength(200, MinimumLength = 5, ErrorMessage = "Location must be between 5 and 200 characters")]
+        [RegularExpression(@"^(\d+\s+[A-Za-z\s]+,\s*[A-Za-z\s]+,\s*[A-Z]{2}\s+\d{5}(-\d{4})?|[A-Za-z\s]+,\s*[A-Z]{2})$", 
+            ErrorMessage = "Location must be in format: '123 Main St, City, ST 12345' or 'City, ST'")]
         public string? Location { get; set; }
 
         [Required(ErrorMessage = "Description is required")]
@@ -112,15 +121,6 @@
         [Required(ErrorMessage = "Capacity is required")]
         [Range(1, 10000, ErrorMessage = "Capacity must be between 1 and 10000")]
         public int Capacity { get; set; } = 100;
-
-        [Required(ErrorMessage = "Organizer name is required")]
-        [StringLength(100, MinimumLength = 2, ErrorMessage = "Organizer name must be between 2 and 100 characters")]
-        [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Organizer name can only contain letters and spaces")]
-        public string? OrganizerName { get; set; }
-
-        [Required(ErrorMessage = "Organizer email is required")]
-        [EmailAddress(ErrorMessage = "Invalid email address")]
-        public string? OrganizerEmail { get; set; }
     }
 
     public class FutureDateAttribute : ValidationAttribute

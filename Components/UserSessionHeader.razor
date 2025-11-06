@@ -1,0 +1,101 @@
+@using EventEaseApp.Services
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@inject UserSessionService SessionService
+@implements IDisposable
+
+@if (!SessionService.IsLoggedIn)
+{
+    <div class="user-session-banner">
+        <div class="session-prompt">
+            <p>Please identify yourself to participate in events</p>
+            <button class="btn btn-primary btn-sm" @onclick="ShowLoginForm">Sign In</button>
+        </div>
+    </div>
+
+    @if (showLoginForm)
+    {
+        <div class="login-overlay" @onclick="HideLoginForm">
+            <div class="login-modal" @onclick:stopPropagation="true">
+                <h3>Welcome to EventEase</h3>
+                <EditForm Model="@loginModel" OnValidSubmit="@HandleLogin">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="form-group">
+                        <label>Your Name:</label>
+                        <InputText class="form-control" @bind-Value="loginModel.UserName" />
+                        <ValidationMessage For="@(() => loginModel.UserName)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Your Email:</label>
+                        <InputText class="form-control" type="email" @bind-Value="loginModel.UserEmail" />
+                        <ValidationMessage For="@(() => loginModel.UserEmail)" />
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="submit" class="btn btn-success">Sign In</button>
+                        <button type="button" class="btn btn-secondary" @onclick="HideLoginForm">Cancel</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <div class="user-session-header">
+        <span class="welcome-text">Welcome, <strong>@SessionService.GetDisplayName()</strong>!</span>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="HandleLogout">Sign Out</button>
+    </div>
+}
+
+@code {
+    private bool showLoginForm = false;
+    private LoginModel loginModel = new();
+
+    protected override void OnInitialized()
+    {
+        SessionService.OnSessionChanged += StateHasChanged;
+    }
+
+    private void ShowLoginForm()
+    {
+        showLoginForm = true;
+    }
+
+    private void HideLoginForm()
+    {
+        showLoginForm = false;
+    }
+
+    private void HandleLogin()
+    {
+        SessionService.SetUser(loginModel.UserName!, loginModel.UserEmail!);
+        showLoginForm = false;
+        loginModel = new LoginModel();
+    }
+
+    private void HandleLogout()
+    {
+        SessionService.ClearUser();
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnSessionChanged -= StateHasChanged;
+    }
+
+    public class LoginModel
+    {
+        [Required(ErrorMessage = "Name is required")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 100 characters")]
+        [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Name can only contain letters and spaces")]
+        public string? UserName { get; set; }
+
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email address")]
+        public string? UserEmail { get; set; }
+    }
+}

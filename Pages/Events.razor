@@ -1,36 +1,155 @@
+@page "/"
 @page "/events"
 @using EventEaseApp.Services
+@using EventEaseApp.Components
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @inject EventService EventService
 
 <h1>Events</h1>
 
-<div class="mb-3">
+<UserSessionHeader />
+
+<div class="mb-3 action-buttons">
     <a href="/createevent" class="btn btn-success">
         <span class="bi bi-plus-circle"></span> Create New Event
     </a>
+    <a href="/myevents" class="btn btn-info ms-2">
+        <span class="bi bi-calendar-check"></span> My Participating Events
+    </a>
 </div>
 
-<div class="events-list">
-    <Virtualize Context="evt" Items="@eventList" ItemSize="250" OverscanCount="3">
-        <ItemContent>
-            <EventCard @key="@evt.EventId"
-                       EventId="@evt.EventId" 
-                       Name="@evt.Name" 
-                       Date="@evt.Date" 
-                       Location="@evt.Location" 
-                       Description="@evt.Description"
-                       Capacity="@evt.Capacity"
-                       RegisteredCount="@EventService.GetRegistrationCount(evt.EventId)" />
-        </ItemContent>
-    </Virtualize>
+<div class="search-sort-container">
+    <div class="search-box">
+        <span class="bi bi-search search-icon"></span>
+        <input type="text" 
+               class="form-control search-input" 
+               placeholder="Search events by name (press Enter to search)..." 
+               @bind="searchTerm" 
+               @bind:event="oninput"
+               @onkeydown="HandleKeyDown" />
+        @if (!string.IsNullOrEmpty(searchTerm))
+        {
+            <button class="clear-search" @onclick="ClearSearch">
+                <span class="bi bi-x-circle"></span>
+            </button>
+        }
+    </div>
+
+    <div class="sort-controls">
+        <label class="sort-label">Sort by:</label>
+        <select class="form-select sort-select" @bind="sortOption" @bind:after="ApplySorting">
+            <option value="date-soonest">Date (Soonest First)</option>
+            <option value="date-latest">Date (Latest First)</option>
+            <option value="name-az">Name (A - Z)</option>
+            <option value="name-za">Name (Z - A)</option>
+            <option value="spots-low">Spots Available (Low to High)</option>
+            <option value="spots-high">Spots Available (High to Low)</option>
+        </select>
+    </div>
 </div>
+
+@if (filteredEvents.Count == 0)
+{
+    <div class="no-results">
+        <span class="bi bi-search" style="font-size: 3rem; opacity: 0.3;"></span>
+        <p>No events found matching your search.</p>
+        @if (!string.IsNullOrEmpty(searchTerm))
+        {
+            <button class="btn btn-primary" @onclick="ClearSearch">Clear Search</button>
+        }
+    </div>
+}
+else
+{
+    <div class="results-count">
+        Showing @filteredEvents.Count event@(filteredEvents.Count != 1 ? "s" : "")
+    </div>
+
+    <div class="events-list">
+        <Virtualize Context="evt" Items="@filteredEvents" ItemSize="250" OverscanCount="3">
+            <ItemContent>
+                <EventCard @key="@evt.EventId"
+                           EventId="@evt.EventId" 
+                           Name="@evt.Name" 
+                           Date="@evt.Date" 
+                           Location="@evt.Location" 
+                           Description="@evt.Description"
+                           Capacity="@evt.Capacity"
+                           RegisteredCount="@EventService.GetRegistrationCount(evt.EventId)" />
+            </ItemContent>
+        </Virtualize>
+    </div>
+}
 
 @code {
     private List<EventModel> eventList = new();
+    private List<EventModel> filteredEvents = new();
+    private string searchTerm = string.Empty;
+    private string sortOption = "date-soonest";
 
     protected override void OnInitialized()
     {
         eventList = EventService.GetAllEvents();
+        ApplyFiltersAndSort();
+    }
+
+    private string SearchTerm
+    {
+        get => searchTerm;
+        set
+        {
+            if (searchTerm != value)
+            {
+                searchTerm = value;
+                ApplyFiltersAndSort();
+            }
+        }
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            ApplyFiltersAndSort();
+        }
+    }
+
+    private void ClearSearch()
+    {
+        searchTerm = string.Empty;
+        ApplyFiltersAndSort();
+    }
+
+    private void ApplySorting()
+    {
+        ApplyFiltersAndSort();
+    }
+
+    private void ApplyFiltersAndSort()
+    {
+        // Apply search filter
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            filteredEvents = eventList;
+        }
+        else
+        {
+            var searchLower = searchTerm.ToLower();
+            filteredEvents = eventList
+                .Where(e => e.Name?.ToLower().Contains(searchLower) ?? false)
+                .ToList();
+        }
+
+        // Apply sorting
+        filteredEvents = sortOption switch
+        {
+            "date-soonest" => filteredEvents.OrderBy(e => e.Date).ThenBy(e => e.EventId).ToList(),
+            "date-latest" => filteredEvents.OrderByDescending(e => e.Date).ThenBy(e => e.EventId).ToList(),
+            "name-az" => filteredEvents.OrderBy(e => e.Name).ThenBy(e => e.Date).ToList(),
+            "name-za" => filteredEvents.OrderByDescending(e => e.Name).ThenBy(e => e.Date).ToList(),
+            "spots-low" => filteredEvents.OrderBy(e => e.Capacity - EventService.GetRegistrationCount(e.EventId)).ThenBy(e => e.Date).ToList(),
+            "spots-high" => filteredEvents.OrderByDescending(e => e.Capacity - EventService.GetRegistrationCount(e.EventId)).ThenBy(e => e.Date).ToList(),
+            _ => filteredEvents.OrderBy(e => e.Date).ThenBy(e => e.EventId).ToList()
+        };
     }
 }

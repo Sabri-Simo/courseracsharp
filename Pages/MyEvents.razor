@@ -1,0 +1,109 @@
+@page "/myevents"
+@using EventEaseApp.Services
+@using EventEaseApp.Components
+@inject EventService EventService
+@inject UserSessionService SessionService
+@implements IDisposable
+
+<h1>My Events</h1>
+
+<UserSessionHeader />
+
+@if (!SessionService.IsLoggedIn)
+{
+    <div class="alert alert-warning">
+        <p>You must be signed in to view your events.</p>
+        <a href="/events" class="btn btn-primary">Back to Events</a>
+    </div>
+}
+else
+{
+    <div class="my-events-container">
+        <div class="events-section">
+            <h2><span class="bi bi-megaphone"></span> Events I'm Hosting</h2>
+            @if (hostedEvents.Count == 0)
+            {
+                <p class="no-events-message">You haven't created any events yet.</p>
+                <a href="/createevent" class="btn btn-success">Create Your First Event</a>
+            }
+            else
+            {
+                <div class="events-grid">
+                    @foreach (var evt in hostedEvents)
+                    {
+                        <EventCard @key="@evt.EventId"
+                                   EventId="@evt.EventId" 
+                                   Name="@evt.Name" 
+                                   Date="@evt.Date" 
+                                   Location="@evt.Location" 
+                                   Description="@evt.Description"
+                                   Capacity="@evt.Capacity"
+                                   RegisteredCount="@EventService.GetRegistrationCount(evt.EventId)" />
+                    }
+                </div>
+            }
+        </div>
+
+        <hr class="section-divider" />
+
+        <div class="events-section">
+            <h2><span class="bi bi-calendar-check"></span> Events I'm Attending</h2>
+            @if (registeredEvents.Count == 0)
+            {
+                <p class="no-events-message">You haven't registered for any events yet.</p>
+                <a href="/events" class="btn btn-primary">Browse Events</a>
+            }
+            else
+            {
+                <div class="events-grid">
+                    @foreach (var evt in registeredEvents)
+                    {
+                        <EventCard @key="@evt.EventId"
+                                   EventId="@evt.EventId" 
+                                   Name="@evt.Name" 
+                                   Date="@evt.Date" 
+                                   Location="@evt.Location" 
+                                   Description="@evt.Description"
+                                   Capacity="@evt.Capacity"
+                                   RegisteredCount="@EventService.GetRegistrationCount(evt.EventId)" />
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="back-button-section">
+            <a href="/events" class="btn btn-secondary">Back to All Events</a>
+        </div>
+    </div>
+}
+
+@code {
+    private List<EventModel> hostedEvents = new();
+    private List<EventModel> registeredEvents = new();
+
+    protected override void OnInitialized()
+    {
+        SessionService.OnSessionChanged += LoadEvents;
+        LoadEvents();
+    }
+
+    private void LoadEvents()
+    {
+        if (SessionService.IsLoggedIn && !string.IsNullOrEmpty(SessionService.UserEmail))
+        {
+            hostedEvents = EventService.GetEventsHostedByUser(SessionService.UserEmail);
+            registeredEvents = EventService.GetEventsRegisteredByUser(SessionService.UserEmail);
+        }
+        else
+        {
+            hostedEvents = new List<EventModel>();
+            registeredEvents = new List<EventModel>();
+        }
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        SessionService.OnSessionChanged -= LoadEvents;
+    }
+}

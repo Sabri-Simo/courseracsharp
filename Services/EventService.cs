@@ -126,6 +126,39 @@ namespace EventEaseApp.Services
 
             return _registrations[eventId];
         }
+
+        public List<EventModel> GetEventsHostedByUser(string userEmail)
+        {
+            if (string.IsNullOrEmpty(userEmail))
+            {
+                return new List<EventModel>();
+            }
+
+            return _events
+                .Where(e => e.OrganizerEmail?.Equals(userEmail, StringComparison.OrdinalIgnoreCase) ?? false)
+                .OrderBy(e => e.Date)
+                .ThenBy(e => e.EventId)
+                .ToList();
+        }
+
+        public List<EventModel> GetEventsRegisteredByUser(string userEmail)
+        {
+            if (string.IsNullOrEmpty(userEmail))
+            {
+                return new List<EventModel>();
+            }
+
+            var registeredEventIds = _registrations
+                .Where(kvp => kvp.Value.Any(r => r.UserEmail?.Equals(userEmail, StringComparison.OrdinalIgnoreCase) ?? false))
+                .Select(kvp => kvp.Key)
+                .ToList();
+
+            return _events
+                .Where(e => registeredEventIds.Contains(e.EventId))
+                .OrderBy(e => e.Date)
+                .ThenBy(e => e.EventId)
+                .ToList();
+        }
     }
 
     public class EventModel

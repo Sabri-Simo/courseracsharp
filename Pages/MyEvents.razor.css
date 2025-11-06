@@ -1,0 +1,61 @@
+.my-events-container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.events-section {
+    margin-bottom: 3rem;
+}
+
+.events-section h2 {
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    font-size: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.events-section h2 span {
+    color: #667eea;
+}
+
+.events-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.no-events-message {
+    font-size: 1.1rem;
+    color: #666;
+    margin-bottom: 1rem;
+    padding: 2rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.section-divider {
+    border: none;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #667eea, transparent);
+    margin: 3rem 0;
+}
+
+.back-button-section {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+.back-button-section .btn {
+    padding: 0.75rem 2rem;
+}
+
+@media (min-width: 992px) {
+    .events-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+        gap: 1.5rem;
+    }
+}
